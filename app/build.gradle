@@ -158,7 +158,9 @@ android {
 	compileSdk = 37
 
 	defaultConfig {
-		applicationId = PACKAGE_NAME
+		applicationId = PACKAGE_NAME + ".rl"
+		resValue "string", "rl_application_id", applicationId
+		buildFeatures.resValues = true
 		buildFeatures.buildConfig = true
 		minSdk = 24
 		targetSdk = 37
