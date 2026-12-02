@@ -26,7 +26,7 @@ public class DropDownKeyHeight extends EnhancedDropDownPreference implements Ite
 	public DropDownKeyHeight populate(@NonNull SettingsStore settings) {
 		int baseSize = settings.getNumpadKeyDefaultHeight();
 
-		for (int i = 70; i <= 150; i += 5) {
+		for (int i = 70; i <= 150; i += 1) {
 			add(String.valueOf(Math.round(baseSize * i / 100.0)), i + " ％");
 		}
 		commitOptions();
