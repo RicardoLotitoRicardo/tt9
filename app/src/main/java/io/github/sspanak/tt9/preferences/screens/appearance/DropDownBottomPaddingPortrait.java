@@ -22,7 +22,7 @@ public class DropDownBottomPaddingPortrait extends EnhancedDropDownPreference im
 
 	@Override
 	public EnhancedDropDownPreference populate(@NonNull SettingsStore settings) {
-		commitRange(0, DEFAULT + DEFAULT_API_35, 8, " dp");
+		commitRange(0, DEFAULT + DEFAULT_API_35, 1, " dp");
 		initValue(settings);
 		return this;
 	}
