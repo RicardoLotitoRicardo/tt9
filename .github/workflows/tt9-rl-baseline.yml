@@ -18,23 +18,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Install required Android SDK
-        shell: bash
-        run: |
-          set -e
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$SDKMANAGER" ]; then
-            SDKMANAGER="$(command -v sdkmanager)"
-          fi
-          "$SDKMANAGER" --list --channel=3 > /tmp/tt9-sdk-packages.txt
-          grep -E 'platforms;android-' /tmp/tt9-sdk-packages.txt || true
-          if grep -Eq '^[[:space:]]*platforms;android-37[[:space:]]*\|' /tmp/tt9-sdk-packages.txt; then
-            "$SDKMANAGER" 'platforms;android-37' --channel=3
-          else
-            echo "::warning::API 37 unavailable; testing with API 36 in the CI checkout only."
-            "$SDKMANAGER" 'platforms;android-36'
-            sed -i -E 's/(compileSdk|targetSdk)[[:space:]]*=[[:space:]]*37/\1 = 36/g' app/build.gradle
-          fi
+      - name: Install Android 17 SDK
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"'
       - name: Compile experimental branch
         run: bash gradlew :app:assembleLiteDebug --stacktrace --no-daemon
       - uses: actions/upload-artifact@v4
