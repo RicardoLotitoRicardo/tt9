@@ -20,13 +20,13 @@ public class DropDownWidth extends EnhancedDropDownPreference {
 
 	@Override
 	public DropDownWidth populate(@NonNull SettingsStore settings) {
-		commitPercentRange(SettingsStore.MIN_WIDTH_PERCENT, 100, 5);
+		// One-percent increments give the RL slider a precise one-handed fit.
+		commitPercentRange(SettingsStore.MIN_WIDTH_PERCENT, 100, 1);
 
-		float currentValue = getSettingsValue(settings);
-		currentValue = Math.round(currentValue / 5f) * 5f;
-		currentValue = Math.max(Math.min(currentValue, 100f), 50f);
+		int currentValue = Math.round(getSettingsValue(settings));
+		currentValue = Math.max(SettingsStore.MIN_WIDTH_PERCENT, Math.min(currentValue, 100));
 
-		setValue(String.valueOf((int) currentValue));
+		setValue(String.valueOf(currentValue));
 
 		return this;
 	}
