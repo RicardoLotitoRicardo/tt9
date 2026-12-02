@@ -3,6 +3,7 @@ package io.github.sspanak.tt9.preferences.screens.appearance;
 import androidx.annotation.Nullable;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
+import androidx.preference.SeekBarPreference;
 import androidx.preference.SwitchPreferenceCompat;
 
 import io.github.sspanak.tt9.R;
@@ -81,10 +82,8 @@ public class AppearanceScreen extends ScreenWithPreviewKeyboardHeaderFragment {
 				.addOnChangeItem(fnKeyOrder)
 				.addOnChangeItem(fnKeyWidth)
 				.addOnChangeItem(numpadKeyFontSize)
-				.addOnChangeItem(numpadKeyHeight)
 				.addOnChangeItem(numpadShape)
 				.addOnChangeItem(suggestionFontSize)
-				.addOnChangePreference(bottomPadding)
 				.addOnChangePreference(findPreference("pref_alternative_suggestion_scrolling"))
 				.addOnChangePreference(findPreference(SwitchShowArrowsUpDown.NAME))
 				.addOnChangePreference(leftRightArrows)
@@ -116,8 +115,77 @@ public class AppearanceScreen extends ScreenWithPreviewKeyboardHeaderFragment {
 			}
 		}
 
+		// Use the original preferences for persistence, validation and the real IME preview.
+		// Only their presentation changes; the existing settings keys remain compatible.
+		replaceGeometryWithSlider(alignment, selectLayout, false);
+		replaceGeometryWithSlider(keyboardWidth, selectLayout, false);
+		replaceGeometryWithSlider(numpadKeyHeight, selectLayout, true);
+		replaceGeometryWithSlider(bottomPadding, selectLayout, false);
+
 		if (leftRightArrows != null) {
 			leftRightArrows.populate(activity.getSettings());
+		}
+	}
+
+
+
+	private void replaceGeometryWithSlider(@Nullable EnhancedDropDownPreference original,
+			@Nullable DropDownLayoutType layout, boolean largeOnly) {
+		if (original == null || activity == null) {
+			return;
+		}
+		PreferenceCategory category = findPreference("category_keyboard_geometry");
+		CharSequence[] options = original.getEntryValues();
+		if (category == null || options == null || options.length < 2) {
+			return;
+		}
+
+		SeekBarPreference slider = new SeekBarPreference(category.getContext());
+		slider.setKey(original.getKey() + "_rl_slider");
+		slider.setTitle(original.getTitle());
+		slider.setOrder(original.getOrder());
+		slider.setPersistent(false);
+		slider.setIconSpaceReserved(false);
+		slider.setMin(0);
+		slider.setMax(options.length - 1);
+		slider.setSeekBarIncrement(1);
+		slider.setShowSeekBarValue(false);
+		slider.setUpdatesContinuously(true);
+
+		int current = original.findIndexOfValue(original.getValue());
+		if (current < 0) {
+			// Existing custom values can fall between two options. Use the nearest value
+			// without changing stored settings until the user actually moves the slider.
+			try {
+				int target = Integer.parseInt(original.getValue());
+				long bestDistance = Long.MAX_VALUE;
+				for (int i = 0; i < options.length; i++) {
+					long distance = Math.abs((long) Integer.parseInt(options[i].toString()) - target);
+					if (distance < bestDistance) {
+						bestDistance = distance;
+						current = i;
+					}
+				}
+			} catch (NumberFormatException ignored) {
+				current = 0;
+			}
+		}
+		slider.setValue(Math.max(0, current));
+		slider.setOnPreferenceChangeListener((preference, value) -> {
+			int index = (Integer) value;
+			return index >= 0 && index < options.length
+					&& original.callChangeListener(options[index].toString());
+		});
+		slider.setVisible(original.isVisible());
+		original.setVisible(false);
+		category.addPreference(slider);
+		if (layout != null) {
+			layout.addOnChangeItem(newLayout -> {
+				boolean visible = largeOnly
+						? newLayout == SettingsStore.LAYOUT_CLASSIC || newLayout == SettingsStore.LAYOUT_NUMPAD
+						: newLayout != SettingsStore.LAYOUT_STEALTH;
+				slider.setVisible(visible);
+			});
 		}
 	}
 
@@ -167,6 +235,7 @@ public class AppearanceScreen extends ScreenWithPreviewKeyboardHeaderFragment {
 			findPreference(DropDownAlignment.NAME),
 			findPreference(DropDownBottomPaddingPortrait.NAME),
 			findPreference(DropDownWidth.NAME),
+			findPreference(DropDownKeyHeight.NAME),
 			findPreference(DropDownNumpadShape.NAME),
 			findPreference(DropDownNumpadFnKeyScale.NAME),
 			findPreference(DropDownNumpadKeyFontSize.NAME),
