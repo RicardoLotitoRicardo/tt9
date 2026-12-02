@@ -38,11 +38,11 @@ public class SettingsCustomKeyActions extends SettingsUI {
 	}
 
 	public float getMoveCursorWithSpaceThreshold() {
-		return 0;
+		return android.view.ViewConfiguration.get(context).getScaledTouchSlop();
 	}
 
 	public boolean getMoveCursorWithSpace() {
-		return false;
+		return true;
 	}
 
 	@NonNull

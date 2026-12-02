@@ -84,6 +84,13 @@ abstract public class ScreenWithPreviewKeyboardHeaderFragment extends BaseScreen
 	}
 
 
+	protected void refreshGeometryPreview(String ignored) {
+		if (preview != null) {
+			onBeforePreview();
+			preview.refreshWhileDragging();
+		}
+	}
+
 	protected void pausePreview() {
 		if (preview != null) {
 			preview.pause();

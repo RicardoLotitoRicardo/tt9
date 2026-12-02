@@ -20,6 +20,7 @@ import io.github.sspanak.tt9.util.Logger;
 
 public class KeyboardPreviewSwitchPreference extends Preference {
 	public static final String NAME = "pref_keyboard_preview_switch";
+	private boolean liveRefreshPending;
 	private static final int PREVIEW_RESUME_DELAY = 500; //ms
 
 	@Nullable private Runnable onBeforePreviewCallback;
@@ -86,11 +87,21 @@ public class KeyboardPreviewSwitchPreference extends Preference {
 	public void resume() {
 		if (switchView != null && switchView.isChecked()) {
 			// wait for any popups to close, then show the keyboard
+			liveRefreshPending = false;
 			previewHandler.removeCallbacksAndMessages(null);
 			previewHandler.postDelayed(this::showKeyboard, PREVIEW_RESUME_DELAY);
 		}
 	}
 
+
+	public void refreshWhileDragging() {
+		if (liveRefreshPending || switchView == null || !switchView.isChecked()) return;
+		liveRefreshPending = true;
+		previewHandler.postDelayed(() -> {
+			liveRefreshPending = false;
+			if (switchView.isChecked()) showKeyboard();
+		}, 100);
+	}
 
 	public void pause() {
 		hideKeyboard();
@@ -153,6 +164,7 @@ public class KeyboardPreviewSwitchPreference extends Preference {
 			return;
 		}
 
+		liveRefreshPending = false;
 		previewHandler.removeCallbacksAndMessages(null);
 
 		InputMethodManager imm = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);

@@ -178,6 +178,7 @@ public class AppearanceScreen extends ScreenWithPreviewKeyboardHeaderFragment {
 		});
 		slider.setVisible(original.isVisible());
 		original.setVisible(false);
+		original.setOnChangeListener(this::refreshGeometryPreview);
 		category.addPreference(slider);
 		if (layout != null) {
 			layout.addOnChangeItem(newLayout -> {
@@ -232,10 +233,6 @@ public class AppearanceScreen extends ScreenWithPreviewKeyboardHeaderFragment {
 
 		EnhancedDropDownPreference[] items = {
 			findPreference(DropDownLayoutType.NAME),
-			findPreference(DropDownAlignment.NAME),
-			findPreference(DropDownBottomPaddingPortrait.NAME),
-			findPreference(DropDownWidth.NAME),
-			findPreference(DropDownKeyHeight.NAME),
 			findPreference(DropDownNumpadShape.NAME),
 			findPreference(DropDownNumpadFnKeyScale.NAME),
 			findPreference(DropDownNumpadKeyFontSize.NAME),

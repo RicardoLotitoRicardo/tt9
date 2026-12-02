@@ -56,6 +56,21 @@ tasks.register('copyDownloadsToAssets', Copy) {
 }
 
 
+abstract class SyncRlLanguages extends Sync {
+	@org.gradle.api.tasks.Internal
+	abstract DirectoryProperty getAssetDirectory()
+}
+def rlLanguageFiles = copySpec {
+	from(DICTIONARIES_DOWNLOAD_DIR) {
+		include 'pt-BR-utf8.zip', 'pt-PT-utf8.zip', 'es-utf8.zip'
+		into 'languages/dictionaries'
+	}
+	from(NGRAMS_INPUT_DIR) {
+		include 'pt-BR-ngrams.zip', 'pt-PT-ngrams.zip', 'es-ngrams.zip'
+		into 'languages/ngrams'
+	}
+}
+
 tasks.register('generateNgramsMeta') {
 	inputs.dir NGRAMS_INPUT_DIR
 	outputs.dir NGRAMS_META_OUTPUT_DIR
@@ -195,6 +210,7 @@ android {
 		targetCompatibility JavaVersion.VERSION_17
 	}
 
+
 	flavorDimensions = ['app']
 	productFlavors {
 		full {
@@ -214,9 +230,18 @@ android {
 		}
 	}
 
+
 	androidComponents {
 		onVariants(selector().all()) { variant ->
 			def variantName = variant.name.capitalize()
+			if (variant.flavorName == 'lite') {
+				def copyAssets = tasks.register("copy${variantName}RlLanguages", SyncRlLanguages) {
+					with rlLanguageFiles
+					dependsOn buildDictionaryDownloads
+					into assetDirectory
+				}
+				variant.sources.assets.addGeneratedSourceDirectory(copyAssets) { it.assetDirectory }
+			}
 
 			tasks.matching { it.name == "javaPreCompile${variantName}" }.configureEach {
 				dependsOn(updateStatusIcons)

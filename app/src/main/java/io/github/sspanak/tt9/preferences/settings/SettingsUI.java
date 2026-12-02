@@ -117,7 +117,7 @@ public class SettingsUI extends SettingsTyping {
 	public int getAlignment(@Nullable Boolean folded) {
 		return getStringifiedInt(
 			getFoldedAuto(folded) ? DropDownAlignment.NAME : DropDownAlignmentUnfolded.NAME,
-			Gravity.CENTER_HORIZONTAL
+			Gravity.END
 		);
 	}
 
@@ -168,7 +168,7 @@ public class SettingsUI extends SettingsTyping {
 
 	public int getDefaultWidthPercent(boolean isPortrait) {
 		if (isPortrait) {
-			return 100;
+			return 85;
 		}
 
 		if (DEFAULT_WIDTH_LANDSCAPE > 0) {

@@ -177,6 +177,7 @@ public class SoftKeyNumberSwipeable extends SoftKeyNumber {
 		return
 			isSwipeable
 			&& getNumber() == 0
+			&& tt9 != null && !tt9.isInputModeNumeric()
 			&& !LanguageKind.isKorean(tt9 != null ? tt9.getLanguage() : null)
 			&& (!fnPanelOn || (tt9 != null && tt9.isTextEditingActive()));
 	}
