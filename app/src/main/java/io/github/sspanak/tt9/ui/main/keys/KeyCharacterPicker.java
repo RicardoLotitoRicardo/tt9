@@ -106,7 +106,8 @@ public final class KeyCharacterPicker {
 		popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
 		popup.setOutsideTouchable(true);
 		popup.setInputMethodMode(PopupWindow.INPUT_METHOD_NOT_NEEDED);
-		popup.setClippingEnabled(false);
+		// Keep the picker inside the display bounds, especially for the leftmost and rightmost keys.
+		popup.setClippingEnabled(true);
 		popup.setElevation(dp(context, 10));
 
 		if (anchor.isAttachedToWindow()) {
