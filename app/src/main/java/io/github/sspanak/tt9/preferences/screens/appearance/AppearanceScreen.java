@@ -1,8 +1,8 @@
 package io.github.sspanak.tt9.preferences.screens.appearance;
 
-import androidx.annotation.Nullable;
-
 import android.view.ContextThemeWrapper;
+
+import androidx.annotation.Nullable;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.SeekBarPreference;
@@ -143,10 +143,11 @@ public class AppearanceScreen extends ScreenWithPreviewKeyboardHeaderFragment {
 		}
 
 		// Programmatic preferences do not inherit PreferenceFragment's theme wrapper.
-// Apply the AndroidX preference overlay so SeekBarPreference resolves its full
-// Material layout (including R.id.seekbar_value) instead of the bare Preference layout.
-Context preferenceContext = new ContextThemeWrapper(category.getContext(), androidx.preference.R.style.PreferenceThemeOverlay);
-SeekBarPreference slider = new SeekBarPreference(preferenceContext);
+		// Apply AndroidX's overlay so SeekBarPreference resolves its full Material layout,
+		// including the value TextView expected by AndroidX during binding.
+		SeekBarPreference slider = new SeekBarPreference(
+			new ContextThemeWrapper(category.getContext(), androidx.preference.R.style.PreferenceThemeOverlay)
+		);
 		slider.setKey(original.getKey() + "_rl_slider");
 		slider.setTitle(original.getTitle());
 		slider.setOrder(original.getOrder());
