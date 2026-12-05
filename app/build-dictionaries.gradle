@@ -37,7 +37,8 @@ ext.convertDictionaries = { definitionsInputDir, dictionariesInputDir, dictionar
 // this cannot be static, because DictionaryTools will not be visible
 def convertDictionary(File definition, File csvDictionary, String dictionariesOutputDir, String dictionariesMetaDir, String outputDictionaryExtension, HashMap<String, String> sounds, boolean prependSoundsToWords, boolean noSyllables, Locale locale, int maxErrors, String csvDelimiter) {
 	try {
-		if (isDictionaryUpToDate(definition, csvDictionary, dictionariesMetaDir)) {
+		def outputFile = getZipDictionaryFile(dictionariesOutputDir, csvDictionary, outputDictionaryExtension)
+		if (outputFile.exists() && outputFile.length() > 0 && isDictionaryUpToDate(definition, csvDictionary, dictionariesMetaDir)) {
 			return [0, ""]
 		}
 	} catch (Exception e) { // not sure why this crashes sometimes...
@@ -199,10 +200,19 @@ def writeDictionaryProperties(File definition, File csvDictionary, File zipDicti
 
 	try {
 		def hash = DictionaryTools.getLanguageHash(definition, csvDictionary)
+		def propertiesFile = new File(outputDir, name)
+		Properties previousProperties = new Properties()
+		if (propertiesFile.exists()) {
+			propertiesFile.withInputStream { stream -> previousProperties.load(stream) }
+		}
+
 		def revision = zipDictionary.exists() ? exec("git log --pretty=tformat:%H -n 1 ${zipDictionary}") : ""
+		if (revision == null || revision.trim().isEmpty()) {
+			revision = previousProperties.getProperty("revision", "")
+		}
 		def size = zipDictionary.exists() ? zipDictionary.length() : 0
 
-		new File(outputDir, name).text = "hash: ${hash}\nrevision: ${revision}\nsize: ${size}\nwords: ${words}"
+		propertiesFile.text = "hash: ${hash}\nrevision: ${revision}\nsize: ${size}\nwords: ${words}"
 
 		return ""
 	} catch (Exception e) {
