@@ -1,6 +1,8 @@
 name: TT9 RL - baseline build
 on:
   push:
+    branches: [tt9-rl-personalizado, feature/long-press-letter-picker]
+  pull_request:
     branches: [tt9-rl-personalizado]
   workflow_dispatch:
 permissions:
