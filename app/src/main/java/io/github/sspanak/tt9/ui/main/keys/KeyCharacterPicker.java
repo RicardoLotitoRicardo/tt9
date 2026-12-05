@@ -38,6 +38,7 @@ public final class KeyCharacterPicker {
 
 	private KeyCharacterPicker() {}
 
+
 	@Nullable
 	public static PopupWindow show(@NonNull View anchor, @NonNull TraditionalT9 tt9, int number) {
 		Language language = tt9.getLanguage();
@@ -74,6 +75,8 @@ public final class KeyCharacterPicker {
 		popupBackground.setStroke(dp(context, 1), settings.getKeyBorderColor().getDefaultColor());
 		scroll.setBackground(popupBackground);
 
+		PopupWindow popup = new PopupWindow(scroll, popupWidth, popupHeight, true);
+
 		LinearLayout row = new LinearLayout(context);
 		row.setOrientation(LinearLayout.HORIZONTAL);
 		row.setGravity(Gravity.CENTER_VERTICAL);
@@ -86,7 +89,7 @@ public final class KeyCharacterPicker {
 
 		for (String character : characters) {
 			String label = adjustCase(tt9, language, character);
-			TextView item = createCharacterItem(context, settings, label, character, tt9);
+			TextView item = createCharacterItem(context, settings, label, character, tt9, popup);
 			LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
 				dp(context, ITEM_WIDTH_DP),
 				ViewGroup.LayoutParams.MATCH_PARENT
@@ -100,7 +103,6 @@ public final class KeyCharacterPicker {
 			ViewGroup.LayoutParams.MATCH_PARENT
 		));
 
-		PopupWindow popup = new PopupWindow(scroll, popupWidth, popupHeight, true);
 		popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
 		popup.setOutsideTouchable(true);
 		popup.setInputMethodMode(PopupWindow.INPUT_METHOD_NOT_NEEDED);
@@ -116,13 +118,15 @@ public final class KeyCharacterPicker {
 		return popup;
 	}
 
+
 	@NonNull
 	private static TextView createCharacterItem(
 		@NonNull Context context,
 		@NonNull SettingsStore settings,
 		@NonNull String label,
 		@NonNull String character,
-		@NonNull TraditionalT9 tt9
+		@NonNull TraditionalT9 tt9,
+		@NonNull PopupWindow popup
 	) {
 		TextView item = new TextView(context);
 		item.setGravity(Gravity.CENTER);
@@ -146,9 +150,13 @@ public final class KeyCharacterPicker {
 			null
 		);
 		item.setBackground(ripple);
-		item.setOnClickListener(view -> tt9.onText(character, false));
+		item.setOnClickListener(view -> {
+			tt9.onText(character, false);
+			popup.dismiss();
+		});
 		return item;
 	}
+
 
 	@NonNull
 	private static String adjustCase(@NonNull TraditionalT9 tt9, @NonNull Language language, @NonNull String character) {
@@ -158,6 +166,7 @@ public final class KeyCharacterPicker {
 		}
 		return character;
 	}
+
 
 	private static int dp(@NonNull Context context, int value) {
 		return Math.round(TypedValue.applyDimension(
