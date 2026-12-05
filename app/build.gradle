@@ -36,6 +36,11 @@ tasks.register('buildDictionaryDownloads') {
 	inputs.dir LANGUAGES_INPUT_DIR
 	outputs.dir DICTIONARY_META_OUTPUT_DIR
 	outputs.files(fileTree(DICTIONARIES_DOWNLOAD_DIR) { include '**/*.zip'; exclude '**/*ngrams.zip' })
+	outputs.upToDateWhen {
+		['pt-BR-utf8.zip', 'pt-PT-utf8.zip', 'es-utf8.zip'].every {
+			new File(DICTIONARIES_DOWNLOAD_DIR, it).exists()
+		}
+	}
 
 	dependsOn validateLanguages
 	mustRunAfter validateLanguages
@@ -57,7 +62,7 @@ tasks.register('copyDownloadsToAssets', Copy) {
 
 
 abstract class SyncRlLanguages extends Sync {
-	@org.gradle.api.tasks.Internal
+	@org.gradle.api.tasks.OutputDirectory
 	abstract DirectoryProperty getAssetDirectory()
 }
 def rlLanguageFiles = copySpec {
@@ -236,8 +241,9 @@ android {
 			def variantName = variant.name.capitalize()
 			if (variant.flavorName == 'lite') {
 				def copyAssets = tasks.register("copy${variantName}RlLanguages", SyncRlLanguages) {
+					assetDirectory.set(layout.buildDirectory.dir("generated/rlLanguages/${variant.name}"))
 					with rlLanguageFiles
-					dependsOn buildDictionaryDownloads
+					dependsOn buildDictionaryDownloads, generateNgramsMeta
 					into assetDirectory
 				}
 				variant.sources.assets.addGeneratedSourceDirectory(copyAssets) { it.assetDirectory }
