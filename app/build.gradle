@@ -103,7 +103,7 @@ tasks.register('copyNgramsToDownloads', Copy) {
 	include '**/*ngrams.zip'
 	into DICTIONARIES_DOWNLOAD_DIR
 	dependsOn generateNgramsMeta
-	mustRunAfter generateNgramsMeta, copyDownloadsToAssets
+	mustRunAfter generateNgramsMeta, buildDictionaryDownloads, copyDownloadsToAssets
 }
 
 
@@ -243,7 +243,7 @@ android {
 				def copyAssets = tasks.register("copy${variantName}RlLanguages", SyncRlLanguages) {
 					assetDirectory.set(layout.buildDirectory.dir("generated/rlLanguages/${variant.name}"))
 					with rlLanguageFiles
-					dependsOn buildDictionaryDownloads, generateNgramsMeta
+					dependsOn buildDictionaryDownloads, generateNgramsMeta, copyNgramsToDownloads
 					into assetDirectory
 				}
 				variant.sources.assets.addGeneratedSourceDirectory(copyAssets) { it.assetDirectory }
