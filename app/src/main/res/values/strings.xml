@@ -52,7 +52,7 @@
 	<string name="pref_category_backup">Backup</string>
 	<string name="pref_category_colors">Colors</string>
 	<string name="pref_category_custom_words">Added Words</string>
-	<string name="pref_category_geometry">Geometry</string>
+	<string name="pref_category_geometry">Keyboard size and position</string>
 	<string name="pref_category_debug_options" translatable="false">Debug Options</string>
 	<string name="pref_category_delete_words">Delete Added Words</string>
 	<string name="pref_category_function_keys">Select Hotkeys</string>
@@ -145,9 +145,9 @@
 	<string name="pref_layout_small">Function keys</string>
 	<string name="pref_layout_stealth">Invisible</string>
 	<string name="pref_layout_tray">Suggestion list only</string>
-	<string name="pref_numpad_alignment">Alignment</string>
+	<string name="pref_numpad_alignment">Horizontal alignment</string>
 	<string name="pref_numpad_key_font_size">Key Font Size</string>
-	<string name="pref_numpad_key_height">Height</string>
+	<string name="pref_numpad_key_height">Key height</string>
 	<string name="pref_numpad_shape">Shape</string>
 	<string name="pref_numpad_shape_square">Square</string>
 	<string name="pref_numpad_shape_v">V-Shape</string>
