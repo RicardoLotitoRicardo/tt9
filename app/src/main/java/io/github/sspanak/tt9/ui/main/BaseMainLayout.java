@@ -143,7 +143,7 @@ abstract public class BaseMainLayout {
 		int bottomPadding;
 
 		if (DeviceInfo.isLandscapeOrientation(tt9)) {
-			bottomPadding = lastLandscapeBottomInset >= 0 ? lastLandscapeBottomInset : view.getPaddingBottom();
+			bottomPadding = lastLandscapeBottomInset >= 0 ? lastLandscapeBottomInset : 0;
 		} else {
 			bottomPadding = tt9.getSettings().getBottomPaddingPortraitPx();
 		}

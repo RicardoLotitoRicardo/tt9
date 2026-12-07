@@ -2,6 +2,7 @@ package io.github.sspanak.tt9.preferences.screens.appearance;
 
 import android.view.ContextThemeWrapper;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;

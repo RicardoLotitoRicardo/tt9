@@ -220,7 +220,8 @@ public class SettingsUI extends SettingsTyping {
 	}
 
 	public int getT9FlowVerticalOffsetDp() {
-		return (getT9FlowVerticalOffsetProgress() - 50) * 3;
+		int progress = getT9FlowVerticalOffsetProgress();
+		return progress < 50 ? progress - 50 : (progress - 50) * 3;
 	}
 
 	public void setT9FlowVerticalOffsetProgress(int progress) {
