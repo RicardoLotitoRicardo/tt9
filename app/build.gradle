@@ -145,8 +145,8 @@ tasks.matching { it.name =~ /extract.*VersionControlInfo/ }.configureEach { t ->
 				def proc = new ProcessBuilder('git', 'rev-parse', 'HEAD').directory(moduleDir).redirectErrorStream(true).start()
 				def revision = proc.inputStream.text.trim()
 				proc.waitFor()
-				logger.warn("'\u0024{file}' contains NO_VALID_GIT_FOUND. Manually patching with revision \u0024{revision}")
-				file.text = "repositories {\\n  system: GIT\\n  local_root_path: \\".\\"\\n  revision: \\"\u0024{revision}\\"\\n}"
+				logger.warn("'${file}' contains NO_VALID_GIT_FOUND. Manually patching with revision ${revision}")
+				file.text = "repositories {\n  system: GIT\n  local_root_path: \".\"\n  revision: \"${revision}\"\n}"
 			}
 		}
 	}
@@ -165,7 +165,7 @@ clean {
 // using the exported Closures directly causes weird values, hence the extra wrappers here
 def getDonationUrl = { -> new File(FUNDING_FILE)
 		.readLines().get(0).trim()
-		.replaceFirst("^([^:]+)\\s*:\\s*([^\\n]+)", "https://\u0024{1}.com/\u0024{2}")
+		.replaceFirst("^([^:]+)\\s*:\\s*([^\\n]+)", "https://\$1.com/\$2")
 		.replace('_', '-')
 }
 def getVerCode = { -> return getVersionCode() }
@@ -184,13 +184,13 @@ android {
 		buildFeatures.buildConfig = true
 		minSdk = 24
 		targetSdk = 37
+		testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 		versionCode = getVerCode()
 		versionName = getVerName()
-		testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
-		buildConfigField 'String', 'DICTIONARY_EXTENSION', "\\"\u0024{DICTIONARY_OUTPUT_EXTENSION}\\""
-		buildConfigField 'String', 'DOCS_DIR', "\\"\u0024{DOCS_DIR_NAME}\\""
-		buildConfigField 'String', 'DONATION_URL', "\\"\u0024{getDonationUrl()}\\""
+		buildConfigField 'String', 'DICTIONARY_EXTENSION', "\"${DICTIONARY_OUTPUT_EXTENSION}\""
+		buildConfigField 'String', 'DOCS_DIR', "\"${DOCS_DIR_NAME}\""
+		buildConfigField 'String', 'DONATION_URL', "\"${getDonationUrl()}\""
 
 		// F-droid hacks
 		dependenciesInfo.includeInApk = false
@@ -199,10 +199,10 @@ android {
 
 	buildTypes {
 		debug {
-			buildConfigField 'String', 'VERSION_FULL', "\\"\u0024{getVersionString('debug')}\\""
+			buildConfigField 'String', 'VERSION_FULL', "\"${getVersionString('debug')}\""
 		}
 		release {
-			buildConfigField 'String', 'VERSION_FULL', "\\"\u0024{getVersionString('release')}\\""
+			buildConfigField 'String', 'VERSION_FULL', "\"${getVersionString('release')}\""
 
 			debuggable = false
 			jniDebuggable = false
@@ -241,8 +241,8 @@ android {
 		onVariants(selector().all()) { variant ->
 			def variantName = variant.name.capitalize()
 			if (variant.flavorName == 'lite') {
-				def copyAssets = tasks.register("copy\u0024{variantName}RlLanguages", SyncRlLanguages) {
-					assetDirectory.set(layout.buildDirectory.dir("generated/rlLanguages/\u0024{variant.name}"))
+				def copyAssets = tasks.register("copy${variantName}RlLanguages", SyncRlLanguages) {
+					assetDirectory.set(layout.buildDirectory.dir("generated/rlLanguages/${variant.name}"))
 					with rlLanguageFiles
 					dependsOn buildDictionaryDownloads, generateNgramsMeta, copyNgramsToDownloads
 					into assetDirectory
@@ -250,16 +250,16 @@ android {
 				variant.sources.assets.addGeneratedSourceDirectory(copyAssets) { it.assetDirectory }
 			}
 
-			tasks.matching { it.name == "javaPreCompile\u0024{variantName}" }.configureEach {
+			tasks.matching { it.name == "javaPreCompile${variantName}" }.configureEach {
 				dependsOn(updateStatusIcons)
 			}
 
 			[
-				"merge\u0024{variantName}Assets",
-				"lintAnalyze\u0024{variantName}",
-				"generate\u0024{variantName}LintReportModel",
-				"lintVitalAnalyze\u0024{variantName}",
-				"generate\u0024{variantName}LintVitalReportModel"
+				"merge${variantName}Assets",
+				"lintAnalyze${variantName}",
+				"generate${variantName}LintReportModel",
+				"lintVitalAnalyze${variantName}",
+				"generate${variantName}LintVitalReportModel"
 			].each { taskName ->
 				tasks.matching { it.name == taskName }.configureEach {
 					dependsOn(buildDefinition, generateDocs, validateLanguages, buildDictionaryDownloads, copyNgramsToAssets, copyNgramsToDownloads)
@@ -270,7 +270,7 @@ android {
 				}
 			}
 
-			def assembleTaskName = "assemble\u0024{variantName}"
+			def assembleTaskName = "assemble${variantName}"
 			tasks.matching { it.name == assembleTaskName }.configureEach {
 				finalizedBy(updateManifest)
 			}
@@ -280,7 +280,7 @@ android {
 				def debugSuffix = variant.name.containsIgnoreCase('debug') ? '-debug' : ''
 
 				output.outputFileName.set(
-					"T9-Flow-v\u0024{getVerName()}\u0024{fullSuffix}\u0024{debugSuffix}.apk"
+					"T9-Flow-v${getVerName()}${fullSuffix}${debugSuffix}.apk"
 				)
 			}
 		}
