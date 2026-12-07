@@ -279,7 +279,7 @@ android {
 				def debugSuffix = variant.name.containsIgnoreCase('debug') ? '-debug' : ''
 
 				output.outputFileName.set(
-					"${APP_NAME}-v${getVerName()}${fullSuffix}${debugSuffix}.apk"
+					"T9-Flow-v${getVerName()}${fullSuffix}${debugSuffix}.apk"
 				)
 			}
 		}

@@ -40,6 +40,8 @@ public class SettingsUI extends SettingsTyping {
 	private final int DEFAULT_LARGE_LAYOUT;
 
 	public final static int MIN_WIDTH_PERCENT = 50;
+	public static final String T9FLOW_HORIZONTAL_OFFSET_KEY = "pref_t9flow_horizontal_offset";
+	public static final String T9FLOW_VERTICAL_OFFSET_KEY = "pref_t9flow_vertical_offset";
 	private int DEFAULT_WIDTH_LANDSCAPE = 0;
 	private Boolean DEFAULT_QUICK_SWITCH_LANGUAGE = null;
 
@@ -192,6 +194,37 @@ public class SettingsUI extends SettingsTyping {
 			getFoldedAuto(folded) ? DropDownWidth.NAME : DropDownWidthUnfolded.NAME,
 			getDefaultWidthPercent(isPortrait)
 		);
+	}
+
+	/**
+	 * Slider progress is stored from 0 to 100; 50 keeps the selected alignment unchanged.
+	 */
+	public int getT9FlowHorizontalOffsetProgress() {
+		return Math.max(0, Math.min(100, prefs.getInt(T9FLOW_HORIZONTAL_OFFSET_KEY, 50)));
+	}
+
+	public int getT9FlowHorizontalOffsetPercent() {
+		return getT9FlowHorizontalOffsetProgress() - 50;
+	}
+
+	public void setT9FlowHorizontalOffsetProgress(int progress) {
+		prefs.edit().putInt(T9FLOW_HORIZONTAL_OFFSET_KEY, Math.max(0, Math.min(100, progress))).apply();
+	}
+
+	/**
+	 * Vertical progress 0..100 maps to -150..+150dp. Negative values lower the keyboard
+	 * within the system-reserved bottom space; positive values lift it.
+	 */
+	public int getT9FlowVerticalOffsetProgress() {
+		return Math.max(0, Math.min(100, prefs.getInt(T9FLOW_VERTICAL_OFFSET_KEY, 50)));
+	}
+
+	public int getT9FlowVerticalOffsetDp() {
+		return (getT9FlowVerticalOffsetProgress() - 50) * 3;
+	}
+
+	public void setT9FlowVerticalOffsetProgress(int progress) {
+		prefs.edit().putInt(T9FLOW_VERTICAL_OFFSET_KEY, Math.max(0, Math.min(100, progress))).apply();
 	}
 
 	public void setMainViewLayout(int layout) {

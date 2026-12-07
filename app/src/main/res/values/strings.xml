@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-	<string name="app_name" translatable="false">Traditional T9 RL</string>
-	<string name="app_name_short" translatable="false">TT9</string>
+	<string name="app_name" translatable="false">T9 Flow</string>
+	<string name="app_name_short" translatable="false">T9 Flow</string>
 	<string name="dictionary_url" translatable="false">https://raw.githubusercontent.com/sspanak/tt9/%1$s/downloads/%2$s</string>
 	<string name="system_night_mode" translatable="false">n</string>
 
-	<string name="app_settings">TT9 Settings</string>
+	<string name="app_settings">T9 Flow Settings</string>
 	<string name="click_here_for_preview">Click here for preview</string>
 	<string name="completed">Completed</string>
 	<string name="delete">Delete</string>
@@ -152,7 +152,11 @@
 	<string name="pref_numpad_shape_square">Square</string>
 	<string name="pref_numpad_shape_v">V-Shape</string>
 	<string name="pref_numpad_shape_long_space">Long Spacebar</string>
-	<string name="pref_numpad_width">Width</string>
+	<string name="pref_numpad_width">Keyboard width</string>
+	<string name="pref_t9flow_horizontal_offset">Horizontal position</string>
+	<string name="pref_t9flow_horizontal_offset_summary">0–100: 50 keeps the selected alignment; lower values move left, higher values move right.</string>
+	<string name="pref_t9flow_vertical_offset">Vertical position</string>
+	<string name="pref_t9flow_vertical_offset_summary">0–100: 50 is neutral; lower values move down within the safe area, higher values lift the keyboard.</string>
 	<string name="pref_one_key_emoji">Emojis</string>
 	<string name="pref_one_key_emoji_none">Disabled</string>
 	<string name="pref_one_key_emoji_simple">Brief list</string>

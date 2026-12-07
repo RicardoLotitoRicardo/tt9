@@ -119,10 +119,13 @@ public class AppearanceScreen extends ScreenWithPreviewKeyboardHeaderFragment {
 
 		// Use the original preferences for persistence, validation and the real IME preview.
 		// Only their presentation changes; the existing settings keys remain compatible.
-		replaceGeometryWithSlider(alignment, selectLayout, false);
 		replaceGeometryWithSlider(keyboardWidth, selectLayout, false);
 		replaceGeometryWithSlider(numpadKeyHeight, selectLayout, true);
 		replaceGeometryWithSlider(bottomPadding, selectLayout, false);
+		if (alignment != null) {
+			alignment.setOnChangeListener(this::previewDropDownChange);
+		}
+		addT9FlowPositionControls(findPreference("category_keyboard_geometry"));
 
 		if (leftRightArrows != null) {
 			leftRightArrows.populate(activity.getSettings());
@@ -177,11 +180,23 @@ public class AppearanceScreen extends ScreenWithPreviewKeyboardHeaderFragment {
 				current = 0;
 			}
 		}
-		slider.setValue(Math.max(0, current));
+		current = Math.max(0, Math.min(current, options.length - 1));
+		slider.setValue(current);
+		CharSequence[] entries = original.getEntries();
+		if (entries != null && current < entries.length) {
+			slider.setSummary(entries[current]);
+		}
 		slider.setOnPreferenceChangeListener((preference, value) -> {
 			int index = (Integer) value;
-			return index >= 0 && index < options.length
-					&& original.callChangeListener(options[index].toString());
+			if (index < 0 || index >= options.length) {
+				return false;
+			}
+			boolean accepted = original.callChangeListener(options[index].toString());
+			CharSequence[] updatedEntries = original.getEntries();
+			if (accepted && updatedEntries != null && index < updatedEntries.length) {
+				slider.setSummary(updatedEntries[index]);
+			}
+			return accepted;
 		});
 		slider.setVisible(original.isVisible());
 		original.setVisible(false);
@@ -195,6 +210,61 @@ public class AppearanceScreen extends ScreenWithPreviewKeyboardHeaderFragment {
 				slider.setVisible(visible);
 			});
 		}
+	}
+
+
+	private void addT9FlowPositionControls(@Nullable PreferenceCategory category) {
+		if (category == null || activity == null) {
+			return;
+		}
+
+		addT9FlowPositionSlider(
+			category,
+			SettingsStore.T9FLOW_HORIZONTAL_OFFSET_KEY,
+			R.string.pref_t9flow_horizontal_offset,
+			R.string.pref_t9flow_horizontal_offset_summary,
+			activity.getSettings().getT9FlowHorizontalOffsetProgress(),
+			true
+		);
+		addT9FlowPositionSlider(
+			category,
+			SettingsStore.T9FLOW_VERTICAL_OFFSET_KEY,
+			R.string.pref_t9flow_vertical_offset,
+			R.string.pref_t9flow_vertical_offset_summary,
+			activity.getSettings().getT9FlowVerticalOffsetProgress(),
+			false
+		);
+	}
+
+
+	private void addT9FlowPositionSlider(@NonNull PreferenceCategory category, @NonNull String key,
+			int title, int summary, int currentProgress, boolean horizontal) {
+		SeekBarPreference slider = new SeekBarPreference(
+			new ContextThemeWrapper(category.getContext(), androidx.preference.R.style.PreferenceThemeOverlay)
+		);
+		slider.setKey(key);
+		slider.setTitle(title);
+		slider.setSummary(summary);
+		slider.setOrder(category.getPreferenceCount() + 1);
+		slider.setPersistent(false);
+		slider.setIconSpaceReserved(false);
+		slider.setMin(0);
+		slider.setMax(100);
+		slider.setSeekBarIncrement(1);
+		slider.setValue(Math.max(0, Math.min(100, currentProgress)));
+		slider.setShowSeekBarValue(true);
+		slider.setUpdatesContinuously(true);
+		slider.setOnPreferenceChangeListener((preference, value) -> {
+			int progress = (Integer) value;
+			if (horizontal) {
+				activity.getSettings().setT9FlowHorizontalOffsetProgress(progress);
+			} else {
+				activity.getSettings().setT9FlowVerticalOffsetProgress(progress);
+			}
+			previewKeyboard();
+			return true;
+		});
+		category.addPreference(slider);
 	}
 
 
