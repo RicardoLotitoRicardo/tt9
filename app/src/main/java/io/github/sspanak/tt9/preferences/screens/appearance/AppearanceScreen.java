@@ -262,7 +262,7 @@ public class AppearanceScreen extends ScreenWithPreviewKeyboardHeaderFragment {
 			} else {
 				activity.getSettings().setT9FlowVerticalOffsetProgress(progress);
 			}
-			previewKeyboard();
+			refreshGeometryPreview(null);
 			return true;
 		});
 		category.addPreference(slider);

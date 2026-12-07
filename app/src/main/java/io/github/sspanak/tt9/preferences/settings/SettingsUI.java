@@ -212,7 +212,7 @@ public class SettingsUI extends SettingsTyping {
 	}
 
 	/**
-	 * Vertical progress 0..100 maps to -150..+150dp. Negative values lower the keyboard
+	 * Vertical progress 0..100 maps to -50..+150dp. Negative values lower the keyboard
 	 * within the system-reserved bottom space; positive values lift it.
 	 */
 	public int getT9FlowVerticalOffsetProgress() {

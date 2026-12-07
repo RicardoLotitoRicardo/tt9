@@ -153,9 +153,9 @@
 	<string name="pref_numpad_shape_v">V-Shape</string>
 	<string name="pref_numpad_shape_long_space">Long Spacebar</string>
 	<string name="pref_numpad_width">Keyboard width</string>
-	<string name="pref_t9flow_horizontal_offset">Horizontal position</string>
+	<string name="pref_t9flow_horizontal_offset">Fine horizontal adjustment</string>
 	<string name="pref_t9flow_horizontal_offset_summary">0–100: 50 keeps the selected alignment; lower values move left, higher values move right.</string>
-	<string name="pref_t9flow_vertical_offset">Vertical position</string>
+	<string name="pref_t9flow_vertical_offset">Fine vertical adjustment</string>
 	<string name="pref_t9flow_vertical_offset_summary">0–100: 50 is neutral; lower values move down within the safe area, higher values lift the keyboard.</string>
 	<string name="pref_one_key_emoji">Emojis</string>
 	<string name="pref_one_key_emoji_none">Disabled</string>
