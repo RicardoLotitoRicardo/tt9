@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
     # setup
     - name: Checkout project sources
@@ -41,6 +41,23 @@ jobs:
       run: ./gradlew copyDownloadsToAssets
     - name: Lint
       run: ./gradlew lint # this actually runs mergeResources, so it must come after the dictionary tasks
+    - name: Enable KVM or allow TCG fallback
+      shell: bash
+      run: |
+        # GitHub-hosted Ubuntu runners can expose KVM, but its default permissions
+        # may prevent the runner user from opening /dev/kvm.
+        if [[ -e /dev/kvm ]]; then
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null || true
+          sudo udevadm control --reload-rules || true
+          sudo udevadm trigger --name-match=kvm || true
+        fi
+
+        if [[ -r /dev/kvm && -w /dev/kvm ]]; then
+          echo "KVM is available; the emulator action can use hardware acceleration."
+        else
+          echo "::warning::KVM is unavailable or inaccessible. Allowing the Android Emulator to use slower TCG software emulation."
+          echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+        fi
     - name: Run Lite IME instrumentation tests on Android emulator
       uses: reactivecircus/android-emulator-runner@v2
       with:
@@ -49,6 +66,8 @@ jobs:
         arch: x86_64
         profile: pixel_2
         disable-animations: true
+        disable-linux-hw-accel: auto
+        emulator-boot-timeout: 1800
         script: ./gradlew :app:connectedLiteDebugAndroidTest --stacktrace --no-daemon
     - name: Upload Android instrumentation test reports
       if: always()
