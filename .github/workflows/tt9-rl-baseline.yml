@@ -1,9 +1,5 @@
 name: T9 Flow - Android build
 on:
-  push:
-    branches: [tt9-rl-personalizado]
-  pull_request:
-    branches: [tt9-rl-personalizado]
   workflow_dispatch:
 concurrency:
   group: t9-flow-baseline-${{ github.event.pull_request.number || github.ref }}

@@ -1,4 +1,4 @@
-name: Build the Project
+name: T9 Flow - Android validation
 
 on:
   pull_request:
@@ -10,6 +10,10 @@ on:
 
 concurrency:
   group: t9-flow-release-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+concurrency:
+  group: t9-flow-validation-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -38,5 +42,11 @@ jobs:
       run: ./gradlew copyDownloadsToAssets
     - name: Lint
       run: ./gradlew lint # this actually runs mergeResources, so it must come after the dictionary tasks
-    - name: Build 'Lite' and 'Full' APK variants
-      run: ./gradlew assembleLiteRelease assembleFullRelease
+    - name: Build Lite Debug, Lite Release and Full Release APK variants
+      run: ./gradlew assembleLiteDebug assembleLiteRelease assembleFullRelease
+    - name: Upload T9 Flow Lite Debug APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: T9-Flow-debug-candidate
+        path: app/build/outputs/apk/lite/debug/*.apk
+        if-no-files-found: error
