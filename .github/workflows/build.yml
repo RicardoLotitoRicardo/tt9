@@ -1,12 +1,14 @@
 name: T9 Flow - Android validation
 
 on:
+  workflow_dispatch:
   pull_request:
     branches:
       - "**"
   push:
     branches:
       - master
+      - "feature/**"
 
 concurrency:
   group: t9-flow-validation-${{ github.event.pull_request.number || github.ref }}
