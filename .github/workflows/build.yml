@@ -8,7 +8,6 @@ on:
   push:
     branches:
       - master
-      - "feature/**"
 
 concurrency:
   group: t9-flow-validation-${{ github.event.pull_request.number || github.ref }}
