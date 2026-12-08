@@ -40,6 +40,7 @@ jobs:
     - name: Copy Downloads
       run: ./gradlew copyDownloadsToAssets
     - name: Lint
+      id: lint
       run: ./gradlew lint # this actually runs mergeResources, so it must come after the dictionary tasks
     - name: Enable KVM or allow TCG fallback
       shell: bash
@@ -59,6 +60,7 @@ jobs:
           echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
         fi
     - name: Run Lite IME instrumentation tests on Android emulator
+      id: ime_instrumentation
       uses: reactivecircus/android-emulator-runner@v2
       with:
         api-level: 35
@@ -79,10 +81,26 @@ jobs:
           app/build/outputs/androidTest-results/connected/
         if-no-files-found: ignore
     - name: Build Lite Debug, Lite Release and Full Release APK variants
+      id: build_apks
+      # Keep producing an installable candidate when emulator tests fail, without
+      # turning a failed instrumentation run into a successful validation.
+      if: always() && steps.lint.outcome == 'success' && !cancelled()
       run: ./gradlew assembleLiteDebug assembleLiteRelease assembleFullRelease
+    - name: Label APK validation level
+      if: always() && steps.build_apks.outcome == 'success' && !cancelled()
+      shell: bash
+      run: |
+        if [[ "${{ steps.ime_instrumentation.outcome }}" == "success" ]]; then
+          printf 'build=success\nemulator_instrumentation=passed\nphysical_device_homologation=pending\n' > app/build/outputs/apk/lite/debug/VALIDATION_STATUS.txt
+        else
+          printf 'build=success\nemulator_instrumentation=${{ steps.ime_instrumentation.outcome }}\nphysical_device_homologation=not_approved\n' > app/build/outputs/apk/lite/debug/VALIDATION_STATUS.txt
+        fi
     - name: Upload T9 Flow Lite Debug APK
+      if: always() && steps.build_apks.outcome == 'success' && !cancelled()
       uses: actions/upload-artifact@v4
       with:
-        name: T9-Flow-debug-candidate
-        path: app/build/outputs/apk/lite/debug/*.apk
+        name: T9-Flow-debug-${{ steps.ime_instrumentation.outcome == 'success' && 'emulator-tests-passed' || 'build-only-unvalidated' }}
+        path: |
+          app/build/outputs/apk/lite/debug/*.apk
+          app/build/outputs/apk/lite/debug/VALIDATION_STATUS.txt
         if-no-files-found: error
