@@ -49,7 +49,6 @@ import java.util.zip.ZipInputStream;
 public class T9FlowImeInstrumentedTest {
 	private static final String APP_ID = "io.github.ricardolotitoricardo.t9flow";
 	private static final String IME_SERVICE = "io.github.sspanak.tt9.ime.TraditionalT9";
-	private static final String KEY_CLASS = "io.github.sspanak.tt9.ui.main.keys.SoftKeyNumber2to9";
 	private static final String TEXT_FIELD_DESCRIPTION = "Text (unspecified)";
 	private static final long UI_TIMEOUT_MS = 10_000;
 
@@ -199,7 +198,7 @@ public class T9FlowImeInstrumentedTest {
 			input.setText("");
 			input.click();
 
-			UiObject2 key = findNumberKey(visibleLabel);
+			UiObject2 key = findNumberKey(number, visibleLabel);
 			assertNotNull("Could not locate T9 key " + number + " (" + visibleLabel + ")", key);
 			key.longClick();
 
@@ -236,7 +235,7 @@ public class T9FlowImeInstrumentedTest {
 
 		assertNotNull("Could not bring the plain-text test field into view", input);
 		input.click();
-		UiObject2 firstKey = findNumberKey(getVisibleKeyLabel(portuguese.getKeyCharacters(2)));
+		UiObject2 firstKey = findNumberKey(2, getVisibleKeyLabel(portuguese.getKeyCharacters(2)));
 		assertNotNull("The 3x4 T9 keypad did not appear after focusing a text field", firstKey);
 	}
 
@@ -258,9 +257,12 @@ public class T9FlowImeInstrumentedTest {
 		}
 	}
 
-	private UiObject2 findNumberKey(String visibleLabel) {
+	private UiObject2 findNumberKey(int number, String visibleLabel) {
+		// MaterialButton exposes its accessibility class as android.widget.Button,
+		// not the custom Java subclass. Locate the key by its stable resource ID and
+		// visible label instead of the implementation class name.
 		return device.wait(
-			Until.findObject(By.clazz(KEY_CLASS).text(visibleLabel)),
+			Until.findObject(By.res(APP_ID + ":id/soft_key_" + number).text(visibleLabel)),
 			UI_TIMEOUT_MS
 		);
 	}
