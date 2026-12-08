@@ -42,6 +42,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -49,9 +50,10 @@ import java.util.zip.ZipInputStream;
 public class T9FlowImeInstrumentedTest {
 	private static final String APP_ID = "io.github.ricardolotitoricardo.t9flow";
 	private static final String IME_SERVICE = "io.github.sspanak.tt9.ime.TraditionalT9";
-	private static final String KEY_CLASS = "io.github.sspanak.tt9.ui.main.keys.SoftKeyNumber2to9";
 	private static final String TEXT_FIELD_DESCRIPTION = "Text (unspecified)";
 	private static final long UI_TIMEOUT_MS = 10_000;
+	// A clean installation may import a large dictionary before the IME is ready.
+	private static final long KEYPAD_READY_TIMEOUT_MS = 45_000;
 
 	private static final String[] BUNDLED_ZIPS = {
 		"languages/dictionaries/pt-BR-utf8.zip",
@@ -199,7 +201,7 @@ public class T9FlowImeInstrumentedTest {
 			input.setText("");
 			input.click();
 
-			UiObject2 key = findNumberKey(visibleLabel);
+			UiObject2 key = findNumberKey(number, visibleLabel, UI_TIMEOUT_MS);
 			assertNotNull("Could not locate T9 key " + number + " (" + visibleLabel + ")", key);
 			key.longClick();
 
@@ -236,7 +238,7 @@ public class T9FlowImeInstrumentedTest {
 
 		assertNotNull("Could not bring the plain-text test field into view", input);
 		input.click();
-		UiObject2 firstKey = findNumberKey(getVisibleKeyLabel(portuguese.getKeyCharacters(2)));
+		UiObject2 firstKey = findNumberKey(2, getVisibleKeyLabel(portuguese.getKeyCharacters(2)), KEYPAD_READY_TIMEOUT_MS);
 		assertNotNull("The 3x4 T9 keypad did not appear after focusing a text field", firstKey);
 	}
 
@@ -258,11 +260,27 @@ public class T9FlowImeInstrumentedTest {
 		}
 	}
 
-	private UiObject2 findNumberKey(String visibleLabel) {
-		return device.wait(
-			Until.findObject(By.clazz(KEY_CLASS).text(visibleLabel)),
-			UI_TIMEOUT_MS
-		);
+	private UiObject2 findNumberKey(int number, String visibleLabel, long timeoutMs) {
+		// MaterialButton may expose its platform accessibility class rather than its
+		// concrete Java subclass. The numeric keys have stable XML resource IDs.
+		// Keep the label check case-insensitive, so a numeric-only layout cannot pass.
+		Pattern resource = Pattern.compile(".+:id/soft_key_" + number);
+		Pattern label = Pattern.compile(Pattern.quote(visibleLabel), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+		long deadline = SystemClock.uptimeMillis() + timeoutMs;
+		while (SystemClock.uptimeMillis() < deadline) {
+			UiObject2 key = device.findObject(By.res(resource).pkg(APP_ID).text(label));
+			if (key != null) {
+				try {
+					if (key.isEnabled() && !key.getVisibleBounds().isEmpty()) {
+						return key;
+					}
+				} catch (StaleObjectException ignored) {
+					// The IME can recreate its view while initializing the dictionary.
+				}
+			}
+			SystemClock.sleep(150);
+		}
+		return null;
 	}
 
 	private String getVisibleKeyLabel(ArrayList<String> letters) {
