@@ -187,7 +187,9 @@ public class T9FlowImeInstrumentedTest {
 			ArrayList<String> letters = portuguese.getKeyCharacters(number);
 			assertFalse("Brazilian Portuguese key " + number + " must have letters", letters.isEmpty());
 
-			String expected = letters.get(0);
+			// Select the second entry when available so the test verifies choosing a
+			// non-default character, not merely tapping the first item in the picker.
+			String expected = letters.get(letters.size() > 1 ? 1 : 0);
 			String visibleLabel = getVisibleKeyLabel(letters);
 			assertFalse("Key " + number + " must have a visible alphabetic label", visibleLabel.isEmpty());
 
@@ -281,8 +283,9 @@ public class T9FlowImeInstrumentedTest {
 		String upper = character.toUpperCase(portuguese.getLocale());
 		long deadline = SystemClock.uptimeMillis() + UI_TIMEOUT_MS;
 
-		// The test selects the first character for each key, which is visible without
-		// scrolling. Re-query the accessibility tree on every poll instead of holding
+		// The test selects the second character for each key when available. This remains
+		// visible without scrolling while exercising a real choice from the picker. Re-query
+		// the accessibility tree on every poll instead of holding
 		// a PopupWindow/HorizontalScrollView node across redraws.
 		while (SystemClock.uptimeMillis() < deadline) {
 			UiObject2 choice = findVisibleChoice(lower);
