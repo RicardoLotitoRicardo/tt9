@@ -13,15 +13,13 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.SystemClock;
-import android.widget.HorizontalScrollView;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.uiautomator.By;
-import androidx.test.uiautomator.Direction;
+import androidx.test.uiautomator.StaleObjectException;
 import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
@@ -108,9 +106,13 @@ public class T9FlowImeInstrumentedTest {
 		portuguese = LanguageCollection.getByLocale("pt_BR");
 		assertNotNull("The Brazilian Portuguese language definition must be bundled", portuguese);
 		ptBrId = portuguese.getId();
-		originalCustomizations = snapshotCustomizations(preferences.getAll());
 
+		// Use small, non-default offsets so this test actively verifies that T9 Flow
+		// position preferences survive an IME session. The original values are restored
+		// in tearDown(), including when the test fails.
 		boolean configured = preferences.edit()
+			.putInt("pref_t9flow_horizontal_offset", 57)
+			.putInt("pref_t9flow_vertical_offset", 47)
 			.putStringSet("pref_languages", new HashSet<>(java.util.Collections.singleton(String.valueOf(ptBrId))))
 			.putInt("pref_input_language", ptBrId)
 			.putInt("pref_input_mode", InputMode.MODE_ABC)
@@ -121,6 +123,7 @@ public class T9FlowImeInstrumentedTest {
 			.putString("pref_layout_type", String.valueOf(SettingsUI.LAYOUT_NUMPAD))
 			.commit();
 		assertTrue("Could not configure the isolated test preferences", configured);
+		originalCustomizations = snapshotCustomizations(preferences.getAll());
 
 		String component = imeComponent();
 		String installedImes = device.executeShellCommand("ime list -a");
@@ -178,7 +181,7 @@ public class T9FlowImeInstrumentedTest {
 
 	@Test
 	public void longPressOnKeysTwoThroughNineOpensPickerAndInsertsLetter() throws Exception {
-		UiObject2 input = openTextInput();
+		openTextInput();
 
 		for (int number = 2; number <= 9; number++) {
 			ArrayList<String> letters = portuguese.getKeyCharacters(number);
@@ -188,6 +191,9 @@ public class T9FlowImeInstrumentedTest {
 			String visibleLabel = getVisibleKeyLabel(letters);
 			assertFalse("Key " + number + " must have a visible alphabetic label", visibleLabel.isEmpty());
 
+			// Reacquire the accessibility node for every interaction. IME transitions and
+			// PopupWindow updates can invalidate UiObject2 instances between actions.
+			UiObject2 input = findTextInput();
 			input.setText("");
 			input.click();
 
@@ -198,36 +204,56 @@ public class T9FlowImeInstrumentedTest {
 			UiObject2 choice = findPickerChoice(expected);
 			assertNotNull("Long-pressing key " + number + " did not expose letter " + expected, choice);
 			choice.click();
-			waitForFieldText(input, expected);
+			waitForFieldText(expected);
+			assertCustomizationsUnchanged();
 		}
-
-		assertCustomizationsUnchanged();
 	}
 
-	private UiObject2 openTextInput() {
+	private void openTextInput() {
 		Intent intent = new Intent(targetContext, TestInputActivity.class);
 		intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
 		targetContext.startActivity(intent);
 
-		UiObject2 scrollView = device.wait(Until.findObject(By.clazz(ScrollView.class)), UI_TIMEOUT_MS);
-		assertNotNull("The test input screen did not open", scrollView);
+		assertTrue("The test input screen did not expose its text field",
+			device.wait(Until.hasObject(By.desc(TEXT_FIELD_DESCRIPTION)), UI_TIMEOUT_MS));
 
+		// Swipe the device rather than retaining a ScrollView UiObject2. The accessibility
+		// tree is rebuilt when the activity and IME windows appear, making old nodes stale.
+		int centerX = device.getDisplayWidth() / 2;
+		int startY = device.getDisplayHeight() * 3 / 4;
+		int endY = device.getDisplayHeight() / 3;
 		UiObject2 input = null;
 		for (int attempt = 0; attempt < 10; attempt++) {
-			input = device.findObject(By.desc(TEXT_FIELD_DESCRIPTION));
-			if (input != null && !input.getVisibleBounds().isEmpty()) {
+			input = findVisibleTextInput();
+			if (input != null) {
 				break;
 			}
-			scrollView.scroll(Direction.DOWN, 0.75f);
-			SystemClock.sleep(100);
+			device.swipe(centerX, startY, centerX, endY, 12);
+			SystemClock.sleep(150);
 		}
-		assertNotNull("Could not find the plain-text test field", input);
-		assertFalse("The plain-text test field is not visible", input.getVisibleBounds().isEmpty());
 
+		assertNotNull("Could not bring the plain-text test field into view", input);
 		input.click();
 		UiObject2 firstKey = findNumberKey(getVisibleKeyLabel(portuguese.getKeyCharacters(2)));
 		assertNotNull("The 3x4 T9 keypad did not appear after focusing a text field", firstKey);
+	}
+
+	private UiObject2 findTextInput() {
+		UiObject2 input = device.wait(Until.findObject(By.desc(TEXT_FIELD_DESCRIPTION)), UI_TIMEOUT_MS);
+		assertNotNull("Could not find the plain-text test field", input);
 		return input;
+	}
+
+	private UiObject2 findVisibleTextInput() {
+		UiObject2 input = device.findObject(By.desc(TEXT_FIELD_DESCRIPTION));
+		if (input == null) {
+			return null;
+		}
+		try {
+			return input.getVisibleBounds().isEmpty() ? null : input;
+		} catch (StaleObjectException ignored) {
+			return null;
+		}
 	}
 
 	private UiObject2 findNumberKey(String visibleLabel) {
@@ -251,14 +277,14 @@ public class T9FlowImeInstrumentedTest {
 	}
 
 	private UiObject2 findPickerChoice(String character) {
-		UiObject2 popup = device.wait(Until.findObject(By.clazz(HorizontalScrollView.class)), UI_TIMEOUT_MS);
-		if (popup == null) {
-			return null;
-		}
-
 		String lower = character.toLowerCase(portuguese.getLocale());
 		String upper = character.toUpperCase(portuguese.getLocale());
-		for (int attempt = 0; attempt < 5; attempt++) {
+		long deadline = SystemClock.uptimeMillis() + UI_TIMEOUT_MS;
+
+		// The test selects the first character for each key, which is visible without
+		// scrolling. Re-query the accessibility tree on every poll instead of holding
+		// a PopupWindow/HorizontalScrollView node across redraws.
+		while (SystemClock.uptimeMillis() < deadline) {
 			UiObject2 choice = findVisibleChoice(lower);
 			if (choice != null) {
 				return choice;
@@ -269,7 +295,6 @@ public class T9FlowImeInstrumentedTest {
 					return choice;
 				}
 			}
-			popup.swipe(Direction.LEFT, 0.75f);
 			SystemClock.sleep(100);
 		}
 		return null;
@@ -277,20 +302,36 @@ public class T9FlowImeInstrumentedTest {
 
 	private UiObject2 findVisibleChoice(String label) {
 		UiObject2 choice = device.findObject(By.clazz(TextView.class).desc(label));
-		return choice != null && !choice.getVisibleBounds().isEmpty() ? choice : null;
+		if (choice == null) {
+			return null;
+		}
+		try {
+			return choice.getVisibleBounds().isEmpty() ? null : choice;
+		} catch (StaleObjectException ignored) {
+			return null;
+		}
 	}
 
-	private void waitForFieldText(UiObject2 input, String expected) {
+	private void waitForFieldText(String expected) {
 		long deadline = SystemClock.uptimeMillis() + UI_TIMEOUT_MS;
+		String actual = null;
 		while (SystemClock.uptimeMillis() < deadline) {
-			String actual = input.getText();
+			actual = null;
+			UiObject2 input = device.findObject(By.desc(TEXT_FIELD_DESCRIPTION));
+			if (input != null) {
+				try {
+					actual = input.getText();
+				} catch (StaleObjectException ignored) {
+					// Retry with a fresh accessibility node on the next poll.
+				}
+			}
 			if (actual != null && actual.equalsIgnoreCase(expected)) {
 				return;
 			}
 			SystemClock.sleep(100);
 		}
 		assertEquals("The selected letter was not committed to the text field", expected.toLowerCase(portuguese.getLocale()),
-			input.getText() == null ? null : input.getText().toLowerCase(portuguese.getLocale()));
+			actual == null ? null : actual.toLowerCase(portuguese.getLocale()));
 	}
 
 	private void assertCustomizationsUnchanged() {
