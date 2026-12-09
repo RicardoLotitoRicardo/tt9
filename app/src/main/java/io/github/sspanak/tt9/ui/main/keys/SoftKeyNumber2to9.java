@@ -20,6 +20,8 @@ import io.github.sspanak.tt9.util.TextTools;
 import io.github.sspanak.tt9.util.chars.Characters;
 
 public class SoftKeyNumber2to9 extends SoftKeyNumberSwipeable {
+	private android.widget.PopupWindow characterPicker;
+
 	public SoftKeyNumber2to9(Context context) { super(context); }
 	public SoftKeyNumber2to9(Context context, AttributeSet attrs) { super(context, attrs); }
 	public SoftKeyNumber2to9(Context context, AttributeSet attrs, int defStyleAttr) { super(context, attrs, defStyleAttr); }
@@ -46,6 +48,38 @@ public class SoftKeyNumber2to9 extends SoftKeyNumberSwipeable {
 	@Override
 	public boolean isHoldEnabled() {
 		return tt9 != null && tt9.getSettings().getHoldToType() && !tt9.isInputModeNumeric();
+	}
+
+	/**
+	 * Long-pressing an alphabetic number key opens its character picker. Existing custom
+	 * hold commands and numeric/function-panel behavior retain their original handling.
+	 */
+	@Override
+	protected void handleHold() {
+		if (tt9 == null || tt9.isInputModeNumeric() || isFnPanelOn()
+				|| (getHoldCommand() != null && !(getHoldCommand() instanceof io.github.sspanak.tt9.commands.NullCommand))) {
+			super.handleHold();
+			return;
+		}
+
+		preventRepeat();
+		if (!validateTT9Handler()) {
+			return;
+		}
+		vibrate(io.github.sspanak.tt9.ui.Vibration.getHoldVibration());
+		if (characterPicker != null && characterPicker.isShowing()) {
+			characterPicker.dismiss();
+		}
+		characterPicker = KeyCharacterPicker.show(this, tt9, getNumber());
+	}
+
+	@Override
+	protected void onDetachedFromWindow() {
+		if (characterPicker != null) {
+			characterPicker.dismiss();
+			characterPicker = null;
+		}
+		super.onDetachedFromWindow();
 	}
 
 

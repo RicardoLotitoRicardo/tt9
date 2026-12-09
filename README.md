@@ -104,3 +104,9 @@ _Note: the Google Play version is almost identical to the lite version, except t
 ## 🕮 License
 - The source code, the logo image, and the icons are licensed under the conditions described in [LICENSE.txt](LICENSE.txt).
 - The dictionaries are licensed under the licenses provided in the [respective readme files](docs/dictionaries), where applicable. Detailed information about the dictionaries is also available there.
+
+
+## TT9 RL experimental features
+
+- Long-press an alphabetic number key (2–9) to open a character picker for the active language. Tap a character to insert it.
+- This feature is under validation on the `feature/long-press-letter-picker` branch and is not part of the stable release.

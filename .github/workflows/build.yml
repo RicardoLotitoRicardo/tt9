@@ -1,6 +1,7 @@
-name: Build the Project
+name: T9 Flow - Android validation
 
 on:
+  workflow_dispatch:
   pull_request:
     branches:
       - "**"
@@ -8,9 +9,14 @@ on:
     branches:
       - master
 
+concurrency:
+  group: t9-flow-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
     # setup
     - name: Checkout project sources
@@ -33,6 +39,67 @@ jobs:
     - name: Copy Downloads
       run: ./gradlew copyDownloadsToAssets
     - name: Lint
+      id: lint
       run: ./gradlew lint # this actually runs mergeResources, so it must come after the dictionary tasks
-    - name: Build 'Lite' and 'Full' APK variants
-      run: ./gradlew assembleLiteRelease assembleFullRelease
+    - name: Enable KVM or allow TCG fallback
+      shell: bash
+      run: |
+        # GitHub-hosted Ubuntu runners can expose KVM, but its default permissions
+        # may prevent the runner user from opening /dev/kvm.
+        if [[ -e /dev/kvm ]]; then
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null || true
+          sudo udevadm control --reload-rules || true
+          sudo udevadm trigger --name-match=kvm || true
+        fi
+
+        if [[ -r /dev/kvm && -w /dev/kvm ]]; then
+          echo "KVM is available; the emulator action can use hardware acceleration."
+        else
+          echo "::warning::KVM is unavailable or inaccessible. Allowing the Android Emulator to use slower TCG software emulation."
+          echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+        fi
+    - name: Run Lite IME instrumentation tests on Android emulator
+      id: ime_instrumentation
+      uses: reactivecircus/android-emulator-runner@v2
+      with:
+        api-level: 35
+        target: google_apis
+        arch: x86_64
+        profile: pixel_2
+        disable-animations: true
+        disable-linux-hw-accel: auto
+        emulator-boot-timeout: 1800
+        script: ./gradlew :app:connectedLiteDebugAndroidTest --stacktrace --no-daemon
+    - name: Upload Android instrumentation test reports
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: T9-Flow-androidTest-reports
+        path: |
+          app/build/reports/androidTests/connected/
+          app/build/outputs/androidTest-results/connected/
+        if-no-files-found: ignore
+    - name: Build Lite Debug, Lite Release and Full Release APK variants
+      id: build_apks
+      # Keep producing an installable candidate when emulator tests fail, without
+      # turning a failed instrumentation run into a successful validation.
+      if: always() && steps.lint.outcome == 'success' && !cancelled()
+      run: ./gradlew assembleLiteDebug assembleLiteRelease assembleFullRelease
+    - name: Label APK validation level
+      if: always() && steps.build_apks.outcome == 'success' && !cancelled()
+      shell: bash
+      run: |
+        if [[ "${{ steps.ime_instrumentation.outcome }}" == "success" ]]; then
+          printf 'build=success\nemulator_instrumentation=passed\nphysical_device_homologation=pending\n' > app/build/outputs/apk/lite/debug/VALIDATION_STATUS.txt
+        else
+          printf 'build=success\nemulator_instrumentation=${{ steps.ime_instrumentation.outcome }}\nphysical_device_homologation=not_approved\n' > app/build/outputs/apk/lite/debug/VALIDATION_STATUS.txt
+        fi
+    - name: Upload T9 Flow Lite Debug APK
+      if: always() && steps.build_apks.outcome == 'success' && !cancelled()
+      uses: actions/upload-artifact@v4
+      with:
+        name: T9-Flow-debug-${{ steps.ime_instrumentation.outcome == 'success' && 'emulator-tests-passed' || 'build-only-unvalidated' }}
+        path: |
+          app/build/outputs/apk/lite/debug/*.apk
+          app/build/outputs/apk/lite/debug/VALIDATION_STATUS.txt
+        if-no-files-found: error

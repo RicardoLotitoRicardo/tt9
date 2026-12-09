@@ -1,8 +1,9 @@
-name: TT9 RL - baseline build
+name: T9 Flow - Android build
 on:
-  push:
-    branches: [tt9-rl-personalizado]
   workflow_dispatch:
+concurrency:
+  group: t9-flow-baseline-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -24,6 +25,6 @@ jobs:
         run: bash gradlew :app:assembleLiteDebug --stacktrace --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: TT9-RL-experimental-debug-unverified
+          name: T9-Flow-debug-candidate
           path: app/build/outputs/apk/lite/debug/*.apk
           if-no-files-found: error

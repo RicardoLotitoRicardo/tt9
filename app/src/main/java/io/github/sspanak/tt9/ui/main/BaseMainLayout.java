@@ -126,6 +126,7 @@ abstract public class BaseMainLayout {
 			bottomPadding = tt9.getSettings().getBottomPaddingPortraitPx();
 		}
 
+		bottomPadding = applyT9FlowVerticalOffset(bottomPadding);
 		v.setPadding(insets.left, 0, insets.right, bottomPadding);
 	}
 
@@ -142,12 +143,24 @@ abstract public class BaseMainLayout {
 		int bottomPadding;
 
 		if (DeviceInfo.isLandscapeOrientation(tt9)) {
-			bottomPadding = lastLandscapeBottomInset >= 0 ? lastLandscapeBottomInset : view.getPaddingBottom();
+			bottomPadding = lastLandscapeBottomInset >= 0 ? lastLandscapeBottomInset : 0;
 		} else {
 			bottomPadding = tt9.getSettings().getBottomPaddingPortraitPx();
 		}
 
+		bottomPadding = applyT9FlowVerticalOffset(bottomPadding);
 		view.setPadding(view.getPaddingLeft(), 0, view.getPaddingRight(), bottomPadding);
+	}
+
+
+	private int applyT9FlowVerticalOffset(int bottomPadding) {
+		if (tt9 == null) {
+			return bottomPadding;
+		}
+
+		int offsetDp = tt9.getSettings().getT9FlowVerticalOffsetDp();
+		int offsetPx = Math.round(offsetDp * DeviceInfo.getScreenPixelDensity(tt9));
+		return Math.max(0, bottomPadding + offsetPx);
 	}
 
 
@@ -230,7 +243,7 @@ abstract public class BaseMainLayout {
 	 * Adjust the padding on both sides of the keyboard to make it centered, or aligned to the
 	 * left or right.
 	 */
-	private void setBumperWidth(int widthPercent, int gravity) {
+	private void setBumperWidth(int widthPercent, int gravity, int horizontalOffsetPercent) {
 		View leftBumper = view.findViewById(R.id.bumper_left);
 		View rightBumper = view.findViewById(R.id.bumper_right);
 		if (leftBumper == null || rightBumper == null) {
@@ -254,6 +267,10 @@ abstract public class BaseMainLayout {
 				break;
 		}
 
+		int remainingWidth = 100 - widthPercent;
+		leftPadding = Math.max(0, Math.min(remainingWidth, leftPadding + horizontalOffsetPercent));
+		rightPadding = remainingWidth - leftPadding;
+
 		LinearLayout.LayoutParams layout = (LinearLayout.LayoutParams) leftBumper.getLayoutParams();
 		if (layout != null) {
 			layout.weight = leftPadding;
@@ -273,7 +290,8 @@ abstract public class BaseMainLayout {
 			return;
 		}
 
-		setBumperWidth(widthPercent, gravity);
+		int horizontalOffset = tt9 != null ? tt9.getSettings().getT9FlowHorizontalOffsetPercent() : 0;
+		setBumperWidth(widthPercent, gravity, horizontalOffset);
 		setKeyboardWidth(widthPercent);
 	}
 

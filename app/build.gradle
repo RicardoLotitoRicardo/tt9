@@ -36,6 +36,11 @@ tasks.register('buildDictionaryDownloads') {
 	inputs.dir LANGUAGES_INPUT_DIR
 	outputs.dir DICTIONARY_META_OUTPUT_DIR
 	outputs.files(fileTree(DICTIONARIES_DOWNLOAD_DIR) { include '**/*.zip'; exclude '**/*ngrams.zip' })
+	outputs.upToDateWhen {
+		['pt-BR-utf8.zip', 'pt-PT-utf8.zip', 'es-utf8.zip'].every {
+			new File(DICTIONARIES_DOWNLOAD_DIR, it).exists()
+		}
+	}
 
 	dependsOn validateLanguages
 	mustRunAfter validateLanguages
@@ -57,7 +62,7 @@ tasks.register('copyDownloadsToAssets', Copy) {
 
 
 abstract class SyncRlLanguages extends Sync {
-	@org.gradle.api.tasks.Internal
+	@org.gradle.api.tasks.OutputDirectory
 	abstract DirectoryProperty getAssetDirectory()
 }
 def rlLanguageFiles = copySpec {
@@ -98,7 +103,7 @@ tasks.register('copyNgramsToDownloads', Copy) {
 	include '**/*ngrams.zip'
 	into DICTIONARIES_DOWNLOAD_DIR
 	dependsOn generateNgramsMeta
-	mustRunAfter generateNgramsMeta, copyDownloadsToAssets
+	mustRunAfter generateNgramsMeta, buildDictionaryDownloads, copyDownloadsToAssets
 }
 
 
@@ -173,12 +178,13 @@ android {
 	compileSdk = 37
 
 	defaultConfig {
-		applicationId = PACKAGE_NAME + ".rl"
+		applicationId = "io.github.ricardolotitoricardo.t9flow"
 		resValue "string", "rl_application_id", applicationId
 		buildFeatures.resValues = true
 		buildFeatures.buildConfig = true
 		minSdk = 24
 		targetSdk = 37
+		testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 		versionCode = getVerCode()
 		versionName = getVerName()
 
@@ -236,8 +242,9 @@ android {
 			def variantName = variant.name.capitalize()
 			if (variant.flavorName == 'lite') {
 				def copyAssets = tasks.register("copy${variantName}RlLanguages", SyncRlLanguages) {
+					assetDirectory.set(layout.buildDirectory.dir("generated/rlLanguages/${variant.name}"))
 					with rlLanguageFiles
-					dependsOn buildDictionaryDownloads
+					dependsOn buildDictionaryDownloads, generateNgramsMeta, copyNgramsToDownloads
 					into assetDirectory
 				}
 				variant.sources.assets.addGeneratedSourceDirectory(copyAssets) { it.assetDirectory }
@@ -273,7 +280,7 @@ android {
 				def debugSuffix = variant.name.containsIgnoreCase('debug') ? '-debug' : ''
 
 				output.outputFileName.set(
-					"${APP_NAME}-v${getVerName()}${fullSuffix}${debugSuffix}.apk"
+					"T9-Flow-v${getVerName()}${fullSuffix}${debugSuffix}.apk"
 				)
 			}
 		}
@@ -286,4 +293,9 @@ dependencies {
 	implementation "androidx.window:window-java:1.5.1"
 	implementation 'com.google.android.material:material:1.14.0'
 	premiumImplementation 'com.android.billingclient:billing:9.1.0'
+
+	androidTestImplementation 'androidx.test:core:1.6.1'
+	androidTestImplementation 'androidx.test:runner:1.6.2'
+	androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+	androidTestImplementation 'androidx.test.uiautomator:uiautomator:2.3.0'
 }

@@ -135,6 +135,8 @@ public class SettingsBackup extends SettingsStatic {
 				add(DropDownSuggestionFontSizeUnfolded.NAME);
 				add(DropDownWidth.NAME);
 				add(DropDownWidthUnfolded.NAME);
+				add(T9FLOW_HORIZONTAL_OFFSET_KEY);
+				add(T9FLOW_VERTICAL_OFFSET_KEY);
 				add(DropDownKeyHeight.NAME);
 				add(DropDownKeyHeightUnfolded.NAME);
 				add(DropDownNumpadFnKeyScale.NAME);
