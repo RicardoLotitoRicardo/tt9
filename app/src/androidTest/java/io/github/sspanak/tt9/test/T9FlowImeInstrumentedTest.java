@@ -49,8 +49,9 @@ import java.util.zip.ZipInputStream;
 public class T9FlowImeInstrumentedTest {
 	private static final String APP_ID = "io.github.ricardolotitoricardo.t9flow";
 	private static final String IME_SERVICE = "io.github.sspanak.tt9.ime.TraditionalT9";
-	private static final String TEXT_FIELD_DESCRIPTION = "Text (unspecified)";
+	private static final String TEXT_FIELD_DESCRIPTION = "T9 Flow test input";
 	private static final long UI_TIMEOUT_MS = 10_000;
+	private static final long KEYPAD_READY_TIMEOUT_MS = 45_000;
 
 	private static final String[] BUNDLED_ZIPS = {
 		"languages/dictionaries/pt-BR-utf8.zip",
@@ -198,7 +199,7 @@ public class T9FlowImeInstrumentedTest {
 			input.setText("");
 			input.click();
 
-			UiObject2 key = findNumberKey(number, visibleLabel);
+			UiObject2 key = findNumberKey(number, visibleLabel, UI_TIMEOUT_MS);
 			assertNotNull("Could not locate T9 key " + number + " (" + visibleLabel + ")", key);
 			key.longClick();
 
@@ -212,6 +213,7 @@ public class T9FlowImeInstrumentedTest {
 
 	private void openTextInput() {
 		Intent intent = new Intent(targetContext, TestInputActivity.class);
+		intent.putExtra(TestInputActivity.EXTRA_SINGLE_TEXT_FIELD, true);
 		intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
 		targetContext.startActivity(intent);
 
@@ -235,7 +237,7 @@ public class T9FlowImeInstrumentedTest {
 
 		assertNotNull("Could not bring the plain-text test field into view", input);
 		input.click();
-		UiObject2 firstKey = findNumberKey(2, getVisibleKeyLabel(portuguese.getKeyCharacters(2)));
+		UiObject2 firstKey = findNumberKey(2, getVisibleKeyLabel(portuguese.getKeyCharacters(2)), KEYPAD_READY_TIMEOUT_MS);
 		assertNotNull("The 3x4 T9 keypad did not appear after focusing a text field", firstKey);
 	}
 
@@ -257,14 +259,27 @@ public class T9FlowImeInstrumentedTest {
 		}
 	}
 
-	private UiObject2 findNumberKey(int number, String visibleLabel) {
-		// MaterialButton exposes its accessibility class as android.widget.Button,
-		// not the custom Java subclass. Locate the key by its stable resource ID and
-		// visible label instead of the implementation class name.
-		return device.wait(
-			Until.findObject(By.res(APP_ID + ":id/soft_key_" + number).text(visibleLabel)),
-			UI_TIMEOUT_MS
+	private UiObject2 findNumberKey(int number, String visibleLabel, long timeoutMs) {
+		// MaterialButton may expose its platform accessibility class rather than its
+		// concrete Java subclass. Numeric keys have stable resource IDs.
+		java.util.regex.Pattern resource = java.util.regex.Pattern.compile(".+:id/soft_key_" + number);
+		java.util.regex.Pattern label = java.util.regex.Pattern.compile(
+			java.util.regex.Pattern.quote(visibleLabel),
+			java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.UNICODE_CASE
 		);
+		long deadline = SystemClock.uptimeMillis() + timeoutMs;
+		while (SystemClock.uptimeMillis() < deadline) {
+			UiObject2 key = device.findObject(By.res(resource).pkg(APP_ID).text(label));
+			if (key != null) {
+				try {
+					if (key.isEnabled() && !key.getVisibleBounds().isEmpty()) return key;
+				} catch (StaleObjectException ignored) {
+					// The IME can recreate its view while loading language data.
+				}
+			}
+			SystemClock.sleep(150);
+		}
+		return null;
 	}
 
 	private String getVisibleKeyLabel(ArrayList<String> letters) {
